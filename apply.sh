@@ -61,6 +61,7 @@ apply_patches_for build/make
 apply_patches_for build/release
 apply_patches_for build/soong
 apply_patches_for device/lineage/sepolicy
+apply_patches_for external/skia
 apply_patches_for external/wpa_supplicant_8
 apply_patches_for frameworks/av
 apply_patches_for frameworks/base

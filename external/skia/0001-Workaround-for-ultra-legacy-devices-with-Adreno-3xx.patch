@@ -1,0 +1,66 @@
+From 8998e498861673bbfbfe8212239e2418aeee6956 Mon Sep 17 00:00:00 2001
+From: Yaroslav Zviezda <acroreiser@gmail.com>
+Date: Mon, 5 Oct 2026 22:02:35 +0300
+Subject: [PATCH] Workaround for ultra-legacy devices with Adreno 3xx
+
+Fixes such fatal error:
+
+10-05 20:48:06.452  6851  6861 W Adreno-ES20: <core_glEGLImageTargetTexture2DOES:4562>: GL_INVALID_OPERATION
+10-05 20:48:06.452  6851  6861 D skia    : glEGLImageTargetTexture2DOES failed (0x502)
+10-05 20:48:06.453  6851  6861 F SurfaceFlinger: Failed to create a valid texture. [0xa9bc0280]:[1600,1200] isProtected:0 isWriteable:0 format:34
+
+GLES Render Engine now can rest in peace.
+
+Patches in frameworks/native now are deprecated:
+	renderengine: gles: Fix QPR2 build errors
+	renderengine: gles: unconditionally skip PostRenderCleanup
+	renderengine: compilation fixes for 16 QPR1
+	Forward-port GLES Render Engine to 16 QPR2
+	Revert "Remove useFramebufferCache parameter in drawLayers()" and fix new code
+	Revert "Delete genTextures and deleteTextures from RenderEngine"
+
+Let me know if your GPU is !a3xx but also need this workaround.
+
+Test: hammerhead (Nexus 5, Adreno 330), a6010 (Lenovo A6010, Adreno 306) - both booted successfully with no crashes
+Test 2: external texture - both devices are not crashed on camera preview
+
+Change-Id: I8465169f11ddeffe2770db73011d4f46d80cbab7
+Signed-off-by: Yaroslav Zviezda <acroreiser@gmail.com>
+---
+ src/gpu/ganesh/gl/GrGLCaps.cpp    | 2 +-
+ src/gpu/ganesh/gl/GrGLContext.cpp | 6 ++++++
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/src/gpu/ganesh/gl/GrGLCaps.cpp b/src/gpu/ganesh/gl/GrGLCaps.cpp
+index dd3318ef01..f979aac5d1 100644
+--- a/src/gpu/ganesh/gl/GrGLCaps.cpp
++++ b/src/gpu/ganesh/gl/GrGLCaps.cpp
+@@ -883,7 +883,7 @@ void GrGLCaps::init(const GrContextOptions& contextOptions,
+ 
+     FormatWorkarounds formatWorkarounds;
+ 
+-    if (!contextOptions.fDisableDriverCorrectnessWorkarounds) {
++    if (!contextOptions.fDisableDriverCorrectnessWorkarounds || ctxInfo.renderer() == GrGLRenderer::kAdreno3xx) {
+         this->applyDriverCorrectnessWorkarounds(ctxInfo, contextOptions, gli, shaderCaps,
+                                                 &formatWorkarounds);
+     }
+diff --git a/src/gpu/ganesh/gl/GrGLContext.cpp b/src/gpu/ganesh/gl/GrGLContext.cpp
+index b585aad29e..7daa9ca119 100644
+--- a/src/gpu/ganesh/gl/GrGLContext.cpp
++++ b/src/gpu/ganesh/gl/GrGLContext.cpp
+@@ -70,6 +70,12 @@ std::unique_ptr<GrGLContext> GrGLContext::Make(sk_sp<const GrGLInterface> interf
+         args.fGLSLGeneration = SkSL::GLSLGeneration::k100es;
+     }
+ 
++#ifdef SK_BUILD_FOR_ANDROID
++    if (args.fDriverInfo.fRenderer == GrGLRenderer::kAdreno3xx) {
++            args.fGLSLGeneration = SkSL::GLSLGeneration::k100es;
++    }
++#endif
++
+     args.fContextOptions = &options;
+     args.fInterface = std::move(interface);
+ 
+-- 
+2.47.3
+
