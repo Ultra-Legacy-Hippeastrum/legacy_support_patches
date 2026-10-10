@@ -1,0 +1,53 @@
+From ee291248b53f10dc299fd74c3b798c280694f2e2 Mon Sep 17 00:00:00 2001
+From: Yaroslav Zviezda <acroreiser@gmail.com>
+Date: Sun, 11 Oct 2026 00:48:52 +0300
+Subject: [PATCH] Workaround for apps with Rive renderer to force Canvas
+ fallback
+
+Rive impropery rendering on Adreno 330.
+Just refuse context creation to switch Rive to Canvas.
+Set debug.egl.rive_workaround = true to enable this behavior.
+
+10-11 00:45:54.861 23656 25261 E DuoLog  : [Design Accelerator - Design Lab]: RiveLN/EGLThreadState: eglCreateContext() failed: EGL_BAD_CONFIG (0x3005)
+10-11 00:45:54.872 23656 25261 E DuoLog  : [Design Accelerator - Design Lab]: RiveLN/EGLThreadState: Failed to initialize EGLThreadState: operation: recover error: EGL_BAD_CONFIG (0x3005) fatal: true
+10-11 00:45:54.875 23656 25261 E DuoLog  : [Design Accelerator - Design Lab]: RiveLN/PLSThreadState: Failed to initialize Rive Renderer resources: operation: recover error: EGL_BAD_CONTEXT (0x3006) fatal: true
+10-11 00:45:54.884 23656 23656 I DuoLog  : [Design Accelerator - Design Lab]: RiveLN/RefWorker: Rive Renderer is not supported. Falling back to Canvas renderer.
+10-11 00:45:54.885 23656 23656 I DuoLog  : [Design Accelerator - Design Lab]: RiveLN/RefWorker: Deleting the RefWorker with Rive
+10-11 00:45:54.887 23656 23656 E DuoLog  : [Design Accelerator - Design Lab]: RiveLN/RefWorker: Falling back to Canvas worker.
+10-11 00:45:54.896 23656 23656 I DuoLog  : [Design Accelerator - Design Lab]: RiveLN/RefWorker: Creating *Canvas* RefWorker.
+10-11 00:45:54.899 23656 23656 W DuoLog  : [Design Accelerator - Design Lab]: RiveL/RiveAnimationView: loadResource: no resource to load
+10-11 00:45:54.927 23656 23656 V DuoLog  : [Platform - Application Stability and Performance]: BreadCrumb: Rive loading animation chess_board_v67
+10-11 00:46:26.228 23656 23656 W DuoLog  : [Design Accelerator - Design Lab]: RiveL/Renderer: Already stopped - returning.
+
+Assisted-by: Gemini <gemini@google.com>
+Signed-off-by: Yaroslav Zviezda <acroreiser@gmail.com>
+
+Change-Id: Ib4a6d60b625d20e45f33ea06f8a95db181b0ca0c
+---
+ opengl/libs/EGL/egl_platform_entries.cpp | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/opengl/libs/EGL/egl_platform_entries.cpp b/opengl/libs/EGL/egl_platform_entries.cpp
+index f453fb8d33..b334306f56 100644
+--- a/opengl/libs/EGL/egl_platform_entries.cpp
++++ b/opengl/libs/EGL/egl_platform_entries.cpp
+@@ -919,6 +919,16 @@ void EGLAPI eglBeginFrameImpl(EGLDisplay dpy, EGLSurface surface) {
+ EGLContext eglCreateContextImpl(EGLDisplay dpy, EGLConfig config, EGLContext share_list,
+                                 const EGLint* attrib_list) {
+     egl_connection_t* cnx = nullptr;
++
++    Dl_info info;
++    if (attrib_list != nullptr && dladdr(__builtin_return_address(0), &info) && info.dli_fname != nullptr) {
++        if (strstr(info.dli_fname, "librive") != nullptr && base::GetBoolProperty("debug.egl.rive_workaround", false)) {
++            ALOGI("blocking eglCreateContext for Rive renderer to force Canvas fallback");
++            setError(EGL_BAD_CONFIG, __func__);
++            return EGL_NO_CONTEXT;
++        }
++    }
++
+     const egl_display_t* dp = validate_display_connection(dpy, &cnx);
+     if (dp) {
+         if (share_list != EGL_NO_CONTEXT) {
+-- 
+2.47.3
+
