@@ -415,13 +415,13 @@ index 76f78409e49e0dd4aa5780fde50264d78184cc9b..01ee3514bd398d4e462e4e418b7fd92d
 +        android:icon="@drawable/ic_statusbar_hd_calling"
 +        android:key="status_bar_show_hd_calling"
 +        android:title="@string/status_bar_hd_calling"
-+        sysui:defValue="false" />
++        sysui:defValue="true" />
 +
 +    <com.android.systemui.tuner.TunerSwitch
 +        android:icon="@drawable/ic_statusbar_vowifi"
 +        android:key="status_bar_show_vowifi"
 +        android:title="@string/status_bar_vowifi"
-+        sysui:defValue="false" />
++        sysui:defValue="true" />
 +
      <!-- other weird signal stuff -->
  
@@ -496,8 +496,8 @@ index 0000000000000000000000000000000000000000..2caa96939d657cecc89207a61bec24a9
 +package com.android.systemui.statusbar.pipeline.ims.data.model
 +
 +data class ImsIconModel(
-+    val showHdIcon: Boolean = false,
-+    val showVowifiIcon: Boolean = false
++    val showHdIcon: Boolean = true,
++    val showVowifiIcon: Boolean = true
 +)
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/ims/data/model/ImsStateModel.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/ims/data/model/ImsStateModel.kt
 new file mode 100644
@@ -676,20 +676,20 @@ index 0000000000000000000000000000000000000000..3c3e2a8b0570c24deba28fef4670a595
 +            .stateIn(scope, started = SharingStarted.WhileSubscribed(), listOf())
 +
 +    override val imsIconState: StateFlow<ImsIconModel> = conflatedCallbackFlow {
-+        var showHdIcon = false
-+        var showVowifiIcon = false
++        var showHdIcon = true
++        var showVowifiIcon = true
 +        val callback =
 +            object : TunerService.Tunable {
 +                override fun onTuningChanged(key: String, newValue: String?) {
 +                    when (key) {
 +                        KEY_HD_ICON -> {
 +                            showHdIcon =
-+                                TunerService.parseIntegerSwitch(newValue, false)
++                                TunerService.parseIntegerSwitch(newValue, true)
 +                        }
 +
 +                        KEY_VOWIFI_ICON -> {
 +                            showVowifiIcon =
-+                                TunerService.parseIntegerSwitch(newValue, false)
++                                TunerService.parseIntegerSwitch(newValue, true)
 +                        }
 +
 +                        else -> return
@@ -1454,12 +1454,12 @@ index 97c5622216262bd0e23d880c57a6bf971d2255bc..a9ef014ddc3d28de49a717e579c445b5
 +    override val isMobileHdForceHidden: Flow<Boolean> =
 +        commonImsRepo.imsIconState
 +            .map { !it.showHdIcon }
-+            .stateIn(scope, SharingStarted.WhileSubscribed(), true)
++            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 +
 +    override val isVoWifiForceHidden: Flow<Boolean> =
 +        commonImsRepo.imsIconState
 +            .map { !it.showVowifiIcon }
-+            .stateIn(scope, SharingStarted.WhileSubscribed(), true)
++            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 +
      override val isDeviceInEmergencyCallsOnlyMode: Flow<Boolean> =
          mobileConnectionsRepo.isDeviceEmergencyCallCapable
@@ -1541,12 +1541,12 @@ index eac25f122ac9695710588fe02bf5e9e5a63df375..10e876fa476bc9e641f982df930d9f3c
 +    override val isMobileHdForceHidden: Flow<Boolean> =
 +        kairosInteractor.isMobileHdForceHidden
 +            .toColdConflatedFlow(kairosNetwork)
-+            .stateIn(scope, SharingStarted.WhileSubscribed(), true)
++            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 +
 +    override val isVoWifiForceHidden: Flow<Boolean> =
 +        kairosInteractor.isVoWifiForceHidden
 +            .toColdConflatedFlow(kairosNetwork)
-+            .stateIn(scope, SharingStarted.WhileSubscribed(), true)
++            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 +
      override val activeMobileDataSubscriptionId: StateFlow<Int?>
          get() = repo.activeMobileDataSubscriptionId
@@ -1713,9 +1713,9 @@ index dc152e9e240b74a766248da49ac3689775ad8d99..0f889f6f7cd8393f581e11922c7c7eef
              override val carrierNetworkChangeActive: State<Boolean> =
                  latest(false) { carrierNetworkChangeActive }
 +            override val isMobileHd: State<Boolean> = latest(false) { isMobileHd }
-+            override val isMobileHdForceHidden: State<Boolean> = latest(true) { isMobileHdForceHidden }
++            override val isMobileHdForceHidden: State<Boolean> = latest(false) { isMobileHdForceHidden }
 +            override val isVoWifi: State<Boolean> = latest(false) { isVoWifi }
-+            override val isVoWifiForceHidden: State<Boolean> = latest(true) { isVoWifiForceHidden }
++            override val isVoWifiForceHidden: State<Boolean> = latest(false) { isVoWifiForceHidden }
          }
  
      private fun trackedCommonViewModel(subId: Int) =
