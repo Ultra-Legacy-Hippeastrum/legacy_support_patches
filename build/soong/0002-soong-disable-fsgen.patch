@@ -1,0 +1,25 @@
+From 17feb4e1cde1ec8b5b468ad513b2a7d0389977d7 Mon Sep 17 00:00:00 2001
+From: Yaroslav Zviezda <acroreiser@gmail.com>
+Date: Sat, 19 Dec 2026 18:10:58 +0200
+Subject: [PATCH] soong: disable fsgen
+
+Conflicts with /system/vendor devices.
+
+Change-Id: I6209f53b727bf4c790f91dcb853ffd8473ca4956
+---
+ fsgen/Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/fsgen/Android.bp b/fsgen/Android.bp
+index 773383a70..9d9b948f3 100644
+--- a/fsgen/Android.bp
++++ b/fsgen/Android.bp
+@@ -40,4 +40,5 @@ bootstrap_go_package {
+ 
+ soong_filesystem_creator {
+     name: "soong_filesystem_creator",
++    enabled: false,
+ }
+-- 
+2.47.3
+
