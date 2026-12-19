@@ -1,0 +1,22 @@
+From b682d1c81bf7fa6c2e5a05b994f3b97a59d90e61 Mon Sep 17 00:00:00 2001
+From: Yaroslav Zviezda <acroreiser@gmail.com>
+Date: Sat, 19 Dec 2026 14:00:04 +0200
+Subject: [PATCH] Revert "qcom: vendor: Allow `vendor_init` to set
+ `vendor_ssr_prop` property"
+
+This reverts commit e4a88d3e6ac4c1796fb447058b5ffff7f851e4a9.
+---
+ qcom/vendor/vendor_init.te | 1 -
+ 1 file changed, 1 deletion(-)
+ delete mode 100644 qcom/vendor/vendor_init.te
+
+diff --git a/qcom/vendor/vendor_init.te b/qcom/vendor/vendor_init.te
+deleted file mode 100644
+index 98ae89e..0000000
+--- a/qcom/vendor/vendor_init.te
++++ /dev/null
+@@ -1 +0,0 @@
+-set_prop(vendor_init, vendor_ssr_prop)
+-- 
+2.47.3
+
